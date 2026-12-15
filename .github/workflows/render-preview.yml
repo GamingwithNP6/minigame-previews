@@ -31,7 +31,7 @@ jobs:
       - run: npm install --no-save puppeteer@24.31.0
       - run: |
           mkdir -p site/videos
-          cp index.html cave.html site/
+          cp index.html cave.html *.mjs site/
           python3 -m http.server 8080 >/tmp/preview-http.log 2>&1 &
           cat > capture.mjs <<'EOF'
           import puppeteer from 'puppeteer';
@@ -42,12 +42,12 @@ jobs:
             await page.goto('http://127.0.0.1:8080/cave.html');
             await page.waitForFunction(()=>document.querySelector('#scores')?.textContent.includes('Time remaining'),{timeout:60000});
             const recorder=await page.screencast({path:'site/videos/capture.webm',fps:24});
-            await new Promise(r=>setTimeout(r,23000));
+            await new Promise(r=>setTimeout(r,20000));
             await recorder.stop();
           } finally {await browser.close()}
           EOF
           node capture.mjs
-          ffmpeg -y -i site/videos/capture.webm -t 23 -r 24 -c:v libx264 -preset veryfast -threads 2 -pix_fmt yuv420p -movflags +faststart site/videos/cave-rush.mp4
+          ffmpeg -y -i site/videos/capture.webm -t 20 -r 24 -c:v libx264 -preset veryfast -threads 2 -pix_fmt yuv420p -movflags +faststart site/videos/cave-rush.mp4
           rm site/videos/capture.webm
           ffprobe -v error -show_entries format=duration,size site/videos/cave-rush.mp4
           test -s site/videos/cave-rush.mp4
