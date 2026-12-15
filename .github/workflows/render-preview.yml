@@ -41,16 +41,16 @@ jobs:
             await page.goto('http://127.0.0.1:8080/cave.html');
             await page.waitForFunction(()=>document.querySelector('#scores')?.textContent.includes('Time remaining'),{timeout:60000});
             const recorder=await page.screencast({path:'site/videos/capture.webm',fps:24});
-            await new Promise(r=>setTimeout(r,37000));
+            await new Promise(r=>setTimeout(r,23000));
             await recorder.stop();
           } finally {await browser.close()}
           EOF
           node capture.mjs
-          ffmpeg -y -i site/videos/capture.webm -r 24 -c:v libx264 -preset veryfast -threads 2 -pix_fmt yuv420p -movflags +faststart site/videos/cave-rush.mp4
+          ffmpeg -y -i site/videos/capture.webm -t 23 -r 24 -c:v libx264 -preset veryfast -threads 2 -pix_fmt yuv420p -movflags +faststart site/videos/cave-rush.mp4
           rm site/videos/capture.webm
           ffprobe -v error -show_entries format=duration,size site/videos/cave-rush.mp4
           test -s site/videos/cave-rush.mp4
-          printf '%s\n' '[{"title":"Cave Rush — 3D prototype","file":"videos/cave-rush.mp4","description":"Recorded browser simulation with six competing miners. Early development preview."}]' > site/previews.json
+          printf '%s\n' '[{"title":"Cave Rush — improved cave race","file":"videos/cave-rush.mp4","description":"Recorded browser simulation with six competing miners. Early development preview."}]' > site/previews.json
       - uses: actions/upload-artifact@v4
         with:
           name: cave-rush-video
