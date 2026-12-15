@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - cave.html
+      - index.html
       - .github/workflows/render-preview.yml
 permissions:
   contents: read
