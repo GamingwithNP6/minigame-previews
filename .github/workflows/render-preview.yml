@@ -51,7 +51,7 @@ jobs:
           rm site/videos/capture.webm
           ffprobe -v error -show_entries format=duration,size site/videos/cave-rush.mp4
           test -s site/videos/cave-rush.mp4
-          printf '%s\n' '[{"title":"Cave Rush — improved cave race","file":"videos/cave-rush.mp4","description":"Recorded browser simulation with six competing miners. Early development preview."}]' > site/previews.json
+          node -e 'require("fs").writeFileSync("site/previews.json",JSON.stringify([{title:"Cave Rush — latest gameplay",file:"videos/cave-rush.mp4",description:"Latest recorded cave competition.",version:process.env.GITHUB_SHA,published_at:new Date().toISOString()}]))'
       - uses: actions/upload-artifact@v4
         with:
           name: cave-rush-video
