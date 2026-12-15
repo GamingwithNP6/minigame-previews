@@ -11,7 +11,7 @@ permissions:
   id-token: write
 concurrency:
   group: preview-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -23,7 +23,7 @@ jobs:
           node-version: '24'
       - run: npm install --no-save puppeteer@24.31.0
       - run: |
-          mkdir -p site/videos frames
+          mkdir -p site/videos
           cp index.html cave.html site/
           python3 -m http.server 8080 >/tmp/preview-http.log 2>&1 &
           cat > capture.mjs <<'EOF'
@@ -34,19 +34,15 @@ jobs:
             await page.setViewport({width:960,height:540,deviceScaleFactor:1});
             await page.goto('http://127.0.0.1:8080/cave.html');
             await page.waitForFunction(()=>document.querySelector('#scores')?.textContent.includes('Time remaining'),{timeout:60000});
-            const session=await page.createCDPSession();
-            await session.send('Emulation.setVirtualTimePolicy',{policy:'pause'});
-            for(let i=0;i<888;i++){
-              await new Promise(async(resolve,reject)=>{
-                session.once('Emulation.virtualTimeBudgetExpired',resolve);
-                try{await session.send('Emulation.setVirtualTimePolicy',{policy:'advance',budget:1000/24});}catch(e){reject(e)}
-              });
-              await page.screenshot({path:'frames/'+String(i).padStart(5,'0')+'.png'});
-            }
+            const recorder=await page.screencast({path:'site/videos/capture.webm',fps:24});
+            await new Promise(r=>setTimeout(r,37000));
+            await recorder.stop();
           } finally {await browser.close()}
           EOF
           node capture.mjs
-          ffmpeg -y -framerate 24 -i frames/%05d.png -c:v libx264 -threads 2 -pix_fmt yuv420p -movflags +faststart site/videos/cave-rush.mp4
+          ffmpeg -y -i site/videos/capture.webm -r 24 -c:v libx264 -preset veryfast -threads 2 -pix_fmt yuv420p -movflags +faststart site/videos/cave-rush.mp4
+          rm site/videos/capture.webm
+          ffprobe -v error -show_entries format=duration,size site/videos/cave-rush.mp4
           printf '%s\n' '[{"title":"Cave Rush — 3D prototype","file":"videos/cave-rush.mp4","description":"Recorded browser simulation with six competing miners. Early development preview."}]' > site/previews.json
       - uses: actions/upload-artifact@v4
         with:
