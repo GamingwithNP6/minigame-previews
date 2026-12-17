@@ -1,0 +1,39 @@
+name: RenderCore Linux benchmarks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - benchmark.mjs
+      - .github/workflows/benchmark.yml
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        game: [cave-rush, chicken-derby, mystery-vault, musical-beds, last-block-standing]
+        players: [5, 10, 25]
+        profile: ['2g-2cpu', '4g-2cpu', '8g-4cpu']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated Linux workload
+        env:
+          GAME: ${{ matrix.game }}
+          PLAYERS: ${{ matrix.players }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          mkdir -p results
+          RAM="${PROFILE%%-*}"
+          CPU="${PROFILE#*-}"
+          CPU="${CPU%cpu}"
+          docker run --rm --memory="$RAM" --memory-swap="$RAM" --cpus="$CPU" -e GAME -e PLAYERS -v "$PWD:/work" -w /work node:24-bookworm bash -c 'apt-get update -qq && apt-get install -y -qq ffmpeg python3 libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libgtk-3-0 >/tmp/install.log && npm install --no-save puppeteer@24.31.0 && (python3 -m http.server 8080 >/tmp/http.log 2>&1 &) && node benchmark.mjs'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ matrix.game }}-${{ matrix.players }}-${{ matrix.profile }}
+          path: results/
+          retention-days: 7
